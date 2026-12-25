@@ -1,0 +1,6 @@
+
+# Python generated files
+__pycache__/
+
+# Obsidian files (useful for Markdown viewing)
+.obsidian/
