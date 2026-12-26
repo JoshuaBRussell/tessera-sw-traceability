@@ -42,20 +42,38 @@ def main():
     ## Print out requirement names
     for file in req_files:
         req_frontmatter_file = frontmatter.load(file)
+        
+        #TODO: This should be refactored
+        if req_frontmatter_file.metadata["status"] is None:
+            req_status = ReqStatus.NONE
+            raw_status_str = None 
 
-        #TODO: Find a cleaner way to handle this
-        req_status = ReqStatus.NONE
-        if req_frontmatter_file.metadata["status"] == "approved":
-            req_status = ReqStatus.APPROVED
-
-        if req_frontmatter_file.metadata["status"] == "draft":
+        elif req_frontmatter_file.metadata["status"] == ReqStatus.DRAFT.value:
             req_status = ReqStatus.DRAFT
+            raw_status_str = ReqStatus.DRAFT.value
+
+        elif req_frontmatter_file.metadata["status"] == ReqStatus.APPROVED.value:
+            req_status = ReqStatus.APPROVED
+            raw_status_str = ReqStatus.APPROVED.value 
+
+        elif req_frontmatter_file.metadata["status"] == ReqStatus.IMPL.value:
+            req_status = ReqStatus.IMPL
+            raw_status_str = ReqStatus.IMPL.value 
+
+        elif req_frontmatter_file.metadata["status"] == ReqStatus.VER.value:
+            req_status = ReqStatus.VER
+            raw_status_str = ReqStatus.VER.value 
+
+        else: # It exists, but is a garbage value
+            req_status = ReqStatus.NONE
+            raw_status_str = req_frontmatter_file.metadata["status"]
 
         req = Requirement(req_frontmatter_file.metadata["id"],
                           req_status,
+                          raw_status_str,
                           str(file.resolve()))
 
-        #print(req)
+        print(req)
         req_list.append(req)
 
 
@@ -104,6 +122,7 @@ def main():
     # ---- Rules ---- #
 
     RULES_FUNC_LIST = [rules.rule_req_must_be_unique,
+                       rules.rule_must_have_valid_status,
                        rules.rule_claims_match_evidence]
 
     results = []

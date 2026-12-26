@@ -11,16 +11,18 @@ from definitions import ReqStatus, OccurrenceType, Requirement, Occurrence, Pars
 
 def compare_claim_and_evidence(req_claim: ReqStatus, evidence_level: EvidenceLevel) -> RuleVerdict:
 
-    if req_claim == ReqStatus.DRAFT:
+    min_evidence_for_claim = definitions.MIN_EVIDENCE_FOR_REQ_CLAIM[req_claim]
+
+    if not min_evidence_for_claim:
         return RuleVerdict.NOT_APPLICABLE
 
-    if definitions.RANK[req_claim] > definitions.RANK[evidence_level]:
+    if definitions.RANK[min_evidence_for_claim] > definitions.RANK[evidence_level]:
         return RuleVerdict.CLAIM_EXCEEDS_EVIDENCE
 
-    elif definitions.RANK[req_claim] <  definitions.RANK[evidence_level]:
+    elif definitions.RANK[min_evidence_for_claim] <  definitions.RANK[evidence_level]:
         return RuleVerdict.CLAIM_BEHIND_EVIDENCE
 
-    elif definitions.RANK[req_claim] ==  definitions.RANK[evidence_level]:
+    elif definitions.RANK[min_evidence_for_claim] ==  definitions.RANK[evidence_level]:
         return RuleVerdict.CLAIM_MATCHES_EVIDENCE
 
 
@@ -44,8 +46,31 @@ def rule_req_must_be_unique(parsed_data: ParsedData):
                                      0)
 
 
-def rule_valid_status(parsed_data: ParsedData):
-    print("TODO")
+def rule_must_have_valid_status(parsed_data: ParsedData):
+
+    for req in parsed_data.reqs:
+        if req.status is ReqStatus.NONE and req.raw_status_str is None:
+            yield TraceabilityResult(SeverityLevel.ERROR,
+                                     RuleVerdict.EMPTY_STATUS,
+                                     req.id,
+                                     f"REQ ID - {req.id}: EMPTY_STATUS",
+                                     req.path,
+                                     0)
+
+ 
+        
+        elif req.status is ReqStatus.NONE and req.raw_status_str is not None:
+            
+            valid_status_options = definitions.get_valid_req_status_options() 
+            yield TraceabilityResult(SeverityLevel.ERROR,
+                                     RuleVerdict.INVALID_STATUS,
+                                     req.id,
+                                     f"REQ ID - {req.id}: {req.raw_status_str} is not one of: {valid_status_options}",
+                                     req.path,
+                                     0)
+
+ 
+
 
 def rule_no_orphan_tags(parsed_data: ParsedData):
     print("TODO")

@@ -1,5 +1,5 @@
 ---
 id: REQ-TOYTREE-001
 title: R1
-status: approved
+status: APPROVED
 ---
