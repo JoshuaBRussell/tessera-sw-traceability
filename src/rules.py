@@ -57,10 +57,9 @@ def rule_must_have_valid_status(parsed_data: ParsedData):
                                      req.path,
                                      0)
 
- 
-        
+
         elif req.status is ReqStatus.NONE and req.raw_status_str is not None:
-            
+
             valid_status_options = definitions.get_valid_req_status_options() 
             yield TraceabilityResult(SeverityLevel.ERROR,
                                      RuleVerdict.INVALID_STATUS,
@@ -69,14 +68,24 @@ def rule_must_have_valid_status(parsed_data: ParsedData):
                                      req.path,
                                      0)
 
- 
+
 
 
 def rule_no_orphan_tags(parsed_data: ParsedData):
-    print("TODO")
 
-def rule_no_tags_for_draft_req(parsed_data: ParsedData):
-    print("TODO")
+    req_ids = tuple((req.id for req in parsed_data.reqs))
+
+    for occ in parsed_data.occ:
+
+        if occ.req_id not in req_ids:
+            yield TraceabilityResult(SeverityLevel.ERROR,
+                                     RuleVerdict.ORPHANED_TAG,
+                                     occ.req_id,
+                                     f"Occ Tag has not corresponding requirement id: {occ.req_id}",
+                                     occ.file,
+                                     occ.line)
+
+
 
 def rule_no_tags_for_draft_req(parsed_data: ParsedData):
     print("TODO")

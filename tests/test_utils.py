@@ -39,3 +39,6 @@ def build_default_traceability_result(severity  = SeverityLevel.INFO,
                               message   = message,
                               file      = file,
                               line      = line)
+
+def assert_list_is_the_same(actual, expected):
+    assert sorted(actual, key=repr) == sorted(expected, key=repr)
