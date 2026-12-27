@@ -88,7 +88,42 @@ def rule_no_orphan_tags(parsed_data: ParsedData):
 
 
 def rule_no_tags_for_draft_req(parsed_data: ParsedData):
-    print("TODO")
+
+    req_ids = tuple((req.id for req in parsed_data.reqs))
+
+    for occ in parsed_data.occ:
+
+        matching_reqs = [req for req in parsed_data.reqs if req.id == occ.req_id]
+
+        req = matching_reqs[0]
+        if req.status is ReqStatus.DRAFT:
+            yield TraceabilityResult(SeverityLevel.ERROR,
+                                     RuleVerdict.TAG_FOR_DRAFT_REQ,
+                                     occ.req_id,
+                                     f"Occ Tag cannot exist for requirement ({occ.req_id}) in DRAFT status.",
+                                     occ.file,
+                                     occ.line)
+
+
+
+
+def rule_ver_without_impl(parsed_data: ParsedData):
+
+    verification_occurences = tuple(occ for occ in parsed_data.occ if occ.kind == OccurrenceType.VER)
+    implementation_occurrences = tuple(occ for occ in parsed_data.occ if occ.kind == OccurrenceType.IMPL)
+
+    for ver_occ in verification_occurences:
+        matched_req_ids = tuple(impl_occ for impl_occ in implementation_occurrences if impl_occ.req_id == ver_occ.req_id)
+
+        if not matched_req_ids:
+            yield TraceabilityResult(SeverityLevel.WARNING,
+                                     RuleVerdict.VER_WITHOUT_IMPL,
+                                     ver_occ.req_id,
+                                     f"Verification Occurrence {ver_occ.req_id} has no associated IMPL tag.",
+                                     ver_occ.file,
+                                     ver_occ.line)
+
+
 
 def rule_claims_match_evidence(parsed_data: ParsedData):
 
@@ -118,7 +153,4 @@ def rule_claims_match_evidence(parsed_data: ParsedData):
                                      0)
 
  
-def rule_ver_without_impl(parsed_data: ParsedData):
-    print("TODO")
-
 
