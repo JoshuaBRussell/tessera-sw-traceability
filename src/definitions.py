@@ -29,6 +29,13 @@ class Requirement:
     raw_status_str: str # Stored so it easy to debug if invalid
     path: str
 
+
+@dataclass(frozen=True)
+class CandidateOccurrence:
+    value: str
+    file: str
+    line: int
+
 @dataclass(frozen=True)
 class Occurrence:
     kind: OccurrenceType
@@ -40,6 +47,7 @@ class Occurrence:
 class ParsedData:
     reqs: tuple[Requirement, ...]
     occ: tuple[Occurrence, ...]
+    candidate_occ: tuple[CandidateOccurrence, ...]
 
 
 @dataclass(frozen=True)
@@ -71,6 +79,7 @@ class RuleVerdict(Enum):
     CLAIM_MATCHES_EVIDENCE = "CLAIM_MATCHES_EVIDENCE" #TODO: Not a violation. Change to RuleResult?
     VER_WITHOUT_IMPL       = "VER_WITHOUT_IMPL"
     NOT_APPLICABLE         = "NOT_APPLICABLE"
+    CANDIDATE_TAG_FOUND    = "CANDIDATE_TAG_FOUND"
     NONE                   = "NONE"
 
 

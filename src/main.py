@@ -6,7 +6,7 @@ import re
 import frontmatter # For YAML frontmatter
 
 import definitions
-from definitions import ReqStatus, OccurrenceType, Requirement, Occurrence, ParsedData, SeverityLevel, TraceabilityResult, RuleVerdict
+from definitions import ReqStatus, OccurrenceType, Requirement, Occurrence, ParsedData, SeverityLevel, TraceabilityResult, RuleVerdict, CandidateOccurrence 
 import rules
 
 # For testing - though an option in the future may be nice to have
@@ -24,6 +24,7 @@ def main():
 
     req_list = []
     occurrence_list = []
+    candidate_occurrence_list = []
 
     print("Starting ...")
 
@@ -79,31 +80,62 @@ def main():
 
 
     # Find locations (if any) in src dir or verification dir
-    occurence_regex_pattern = re.compile(r"\b(?P<kind>IMPL|VER)\s+(?P<id>REQ-[A-Z]+-\d{3})\b")
+    candidate_occurrence_regex_pattern = re.compile(r"(?i)\b(impl\w*|ver\w*)?\W{0,3}req[-_ ]?[a-z]+[-_ ]?\d+")
+    strict_occurrence_regex_pattern = re.compile(r"\b(?P<kind>IMPL|VER)\s+(?P<id>REQ-[A-Z]+-\d{3})\b")
 
     src_dir = pathlib.Path.cwd() / pathlib.Path(REL_SRC_LOC_STR)
 
     ## Verify source dir EXISTS
     if not src_dir.exists():
-        print("WARN: Source directory not found.")
+        print("WARNING: Source directory not found.")
 
     ## Find all SRC_TYPE_EXT files
     src_files = list(src_dir.rglob("*" + SRC_TYPE_EXT))
 
+    
+    # The goal isn't to be "smart" about finding patterns
+    # If it the strict tag isn't found, let the test show that to the
+    # user - rather than making some assumption.
+    #
+    # Use a filter pattern to help avoid duplicate finds
+    # e.g. # IMPL REQ-ABC-0011 passes the candidate regex filter,
+    # but not the 2nd (which requires REQ-ABC-001)
+
     for src_file in src_files:
         with src_file.open("r", encoding="utf-8") as file:
             for line_num, line in enumerate(file, start=1):
+                
+                # First find candidate TAGS
+                # Sieve through them to find actual tags
+
                 # finditer() allows for using the match["kind"]/match["id"]
                 # which findall() does not
-                for match in occurence_regex_pattern.finditer(line):
+                candidate_matches = [candidate_match for candidate_match in candidate_occurrence_regex_pattern.finditer(line)]
+
+                strict_matches = []
+
+                for candidate_match in candidate_matches:
+
+                    strict_match = strict_occurrence_regex_pattern.search(candidate_match.group(0))
+                    if strict_match:
+                        strict_matches.append(strict_match)
+
+                    else:
+                        candidate_occurrence = CandidateOccurrence(value = candidate_match.group(0),
+                                                                  file=str(src_file.resolve()),
+                                                                  line=line_num)
+                        print("CANDIDATE: ", candidate_occurrence)
+                        candidate_occurrence_list.append(candidate_occurrence)
+
+                for strict_match in strict_matches:
                     occ_type = OccurrenceType.NONE
-                    if "IMPL" in match["kind"]:
+                    if "IMPL" in strict_match["kind"]:
                         occ_type = OccurrenceType.IMPL
-                    if "VER" in match["kind"]:
+                    if "VER" in strict_match["kind"]:
                         occ_type = OccurrenceType.VER
 
                     occ = Occurrence(occ_type,
-                                     match["id"],
+                                     strict_match["id"],
                                      str(src_file.resolve()),
                                      line_num)
 
@@ -114,7 +146,7 @@ def main():
 
     # ---- Data Derivations ---- #
     # Create any derived data
-    parsed_data = ParsedData(tuple(req_list), tuple(occurrence_list))
+    parsed_data = ParsedData(tuple(req_list), tuple(occurrence_list), tuple(candidate_occurrence_list))
 
 
 

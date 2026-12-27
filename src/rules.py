@@ -9,7 +9,7 @@ from definitions import ReqStatus, OccurrenceType, Requirement, Occurrence, Pars
 
 
 
-def compare_claim_and_evidence(req_claim: ReqStatus, evidence_level: EvidenceLevel) -> RuleVerdict:
+def compare_claim_and_evidence(req_claim: ReqStATus, evidence_level: EvidenceLevel) -> RuleVerdict:
 
     min_evidence_for_claim = definitions.MIN_EVIDENCE_FOR_REQ_CLAIM[req_claim]
 
@@ -26,9 +26,15 @@ def compare_claim_and_evidence(req_claim: ReqStatus, evidence_level: EvidenceLev
         return RuleVerdict.CLAIM_MATCHES_EVIDENCE
 
 
-
-def rule_no_fuzzy_tags():
-    pass
+def rule_no_fuzzy_tags(parsed_data: ParsedData):
+    
+    for candidate_occurrence in parsed_data.candidate_occ:
+        yield TraceabilityResult(severity=SeverityLevel.ERROR,
+                                 rule_code=RuleVerdict.CANDIDATE_TAG_FOUND,
+                                 message = f"Candidate Tag Found: {candidate_occurrence.value}",
+                                 req_id = None,
+                                 file = candidate_occurrence.file,
+                                 line = candidate_occurrence.line)
 
 def rule_all_files_scanned():
     pass
