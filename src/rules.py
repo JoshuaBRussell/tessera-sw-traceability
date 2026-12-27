@@ -27,7 +27,20 @@ def compare_claim_and_evidence(req_claim: ReqStatus, evidence_level: EvidenceLev
 
 
 
+def rule_no_fuzzy_tags():
+    pass
 
+def rule_all_files_scanned():
+    pass
+
+def rule_all_req_docs_parsed():
+    pass
+
+def rule_all_req_fields_present():
+    pass
+
+def rule_req_id_must_match_filename():
+    pass
 
 
 def rule_req_must_be_unique(parsed_data: ParsedData):
